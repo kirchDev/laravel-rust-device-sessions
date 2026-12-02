@@ -11,6 +11,8 @@
 [![MSRV](https://img.shields.io/crates/msrv/laravel-rust-device-sessions?style=flat-square&color=dea584)](https://crates.io/crates/laravel-rust-device-sessions)
 [![License: MIT](https://img.shields.io/crates/l/laravel-rust-device-sessions.svg?style=flat-square&color=10b981)](LICENSE)
 
+**Looking for Laravel (PHP) or Laravel Go?** → [laravel-device-sessions](https://github.com/kirchDev/laravel-device-sessions) · [laravel-go-device-sessions](https://github.com/kirchDev/laravel-go-device-sessions)
+
 </div>
 
 ---
