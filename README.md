@@ -1,126 +1,211 @@
 <div align="center">
 
-# 🏗️ scaffold
+# 📱 laravel-rust-device-sessions
 
-**The kirchDev baseline — everything a new repo should ship with on day one, nothing more**
+**Device-bound login sessions for [laravel-rust](https://docs.rs/laravel-rust) — per-device "remember me" tokens, a "where am I signed in" list, and revoke/rename, on the same schema as [laravel-device-sessions](https://github.com/kirchDev/laravel-device-sessions).**
+
+[![Crates.io](https://img.shields.io/crates/v/laravel-rust-device-sessions.svg?style=flat-square&color=4f46e5)](https://crates.io/crates/laravel-rust-device-sessions)
+[![Downloads](https://img.shields.io/crates/d/laravel-rust-device-sessions.svg?style=flat-square&color=4f46e5)](https://crates.io/crates/laravel-rust-device-sessions)
+[![docs.rs](https://img.shields.io/docsrs/laravel-rust-device-sessions?style=flat-square)](https://docs.rs/laravel-rust-device-sessions)
+[![Tests](https://img.shields.io/github/actions/workflow/status/kirchDev/laravel-rust-device-sessions/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/kirchDev/laravel-rust-device-sessions/actions/workflows/ci.yml)
+[![MSRV](https://img.shields.io/crates/msrv/laravel-rust-device-sessions?style=flat-square&color=dea584)](https://crates.io/crates/laravel-rust-device-sessions)
+[![License: MIT](https://img.shields.io/crates/l/laravel-rust-device-sessions.svg?style=flat-square&color=10b981)](LICENSE)
 
 </div>
 
 ---
 
-```bash
-gh repo create my-new-repo --template TitusKirch/scaffold
+```rust
+user.devices().await?; // every browser signed in, with masked IP, OS and last-seen — GitHub-style
 ```
 
-That's it. Click **Use this template** (or use `gh`), edit a handful of placeholders, and the meta layer — lint, format, commit hooks, CI, CodeQL, Dependabot, release-please — is already wired up.
+That's it. Every remember-me login gets its own device row and token — without touching your login handlers.
 
-## 🚀 Setup
-
-After clicking **Use this template**:
-
-1. Clone your new repo.
-2. Replace the placeholders listed in [Customising the template](#-customising-the-template).
-3. Reset release-please as described in [Resetting release-please](#-resetting-release-please).
-4. `pnpm install` — Husky activates the hooks via the `prepare` script.
-5. Add your project code and ship the first commit:
-
-   ```bash
-   git commit -m "chore: initial commit from scaffold"
-   ```
-
-## ✨ What's in the box
-
-- **🟢 Node + pnpm pinned** — `.nvmrc` (Node 24), `pnpm-workspace.yaml` (pnpm 12 with sane defaults), `package.json` with `packageManager`.
-- **🧹 Lint & format via oxc** — `.oxlintrc.json`, `.oxfmtrc.json`, single `pnpm check` gate.
-- **🔷 TypeScript, no build step** — meta scripts and tool configs are `.ts`, run straight off Node 24's native type stripping; `tsconfig.json` + `pnpm typecheck`.
-- **🪝 Commit hooks** — Husky + `lint-staged` + `commitlint` enforcing Conventional Commits.
-- **🤖 Dependency PRs** — Dependabot (npm weekly, actions monthly) + `taze.config.ts` for interactive upgrades.
-- **🔁 release-please** — full workflow + config + manifest so the new repo can publish from its first commit.
-- **🛡️ GitHub workflows as calls** — six stubs pointing at central bodies in [`kirchDev/workflows`](https://github.com/kirchDev/workflows): CI, CodeQL, release-please, the promotion PR and the two queue workflows. 164 lines of trigger instead of a copied pipeline, and a central fix arrives by Dependabot bump.
-- **📋 Issue / PR templates** — bug report and feature request (`.yml` forms), questions routed to Discord, plus a PR checklist.
-- **📄 Standard meta** — `LICENSE`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`.
-- **🤖 Agent-ready** — `AGENTS.md`, `.tituskirch-skills.json`, baseline `.claude/settings.json` permissions, `pnpm skills:update` wiring.
-
-The actual project code can be anything — PHP, Go, Rust, Vue, plain shell. `scaffold` only owns the meta layer that sits on top.
-
-## 🤖 AI & skills
-
-Every repo from this template is agent-ready on day one:
-
-- **`AGENTS.md`** — one set of guidance for Claude Code and vendor-neutral agent tools (Codex, OpenCode, Cursor, Copilot). Claude Code reads it only while no `CLAUDE.md` sits beside or above it.
-- **`.claude/settings.json`** — baseline permissions: read-only git, `git push` and the `pnpm` check scripts are allowed; destructive git (force-push, `reset --hard`, `clean -f`, …) is denied.
-- **`.tituskirch-skills.json`** — configures the [TitusKirch skills](https://github.com/TitusKirch/skills) (commit, PR, issue, release, docs) per repo.
-
-Install the skill bundle, then keep project-scoped skills fresh:
+## 📦 Installation
 
 ```bash
-pnpm dlx skills add TitusKirch/skills   # add the bundle — npx / yarn dlx / bunx work too
-pnpm skills:update                       # refresh project-scoped skills
+cargo add laravel-rust-device-sessions
 ```
 
-## 🧰 Customising the template
+The package brings no database driver of its own: it uses whichever one your application enables on `laravel-rust` (`database-sqlite`, `database-postgres` or `database-mysql`).
 
-Every file below references `TitusKirch/scaffold`, the maintainer's name, or the maintainer's email. Search-and-replace these to your repo's identity before the first push.
+Register the provider, and wrap your session guard's user provider in `DeviceAwareUsers`:
 
-| File                                  | Replace                                                                          |
-| :------------------------------------ | :------------------------------------------------------------------------------- |
-| `package.json`                        | `name`, `description`, `homepage`, `bugs.url`, `repository.url`, `author`        |
-| `README.md`                           | Project title, tagline, hook snippet, every `TitusKirch/scaffold` link           |
-| `LICENSE`                             | Copyright year + holder                                                          |
-| `CODE_OF_CONDUCT.md`                  | Enforcement contact email                                                        |
-| `CONTRIBUTING.md`                     | Every `TitusKirch/scaffold` link, the development setup section                  |
-| `SECURITY.md`                         | Advisory URL, contact email, scope wording                                       |
-| `.github/ISSUE_TEMPLATE/*.yml`        | Generic as shipped. `config.yml` links questions/ideas/possible-bugs to the Discord forum — private repos without a forum drop that block; optionally add stack-specific version fields to `bug_report.yml` |
-| `.github/pull_request_template.md`    | Example commit message in the title hint                                         |
-| `release-please-config.json`          | `packages["."]["package-name"]`                                                  |
-| `AGENTS.md`                           | **Rewrite** for the new repo — scaffold-specific. Keep the name: a `CLAUDE.md` beside it stops Claude Code from reading it |
-| `docs/`                               | Explains the template's own defaults — keep while they hold, replace as the repo's own docs grow |
+```rust
+use laravel::prelude::*;
+use laravel_device_sessions::{DeviceAwareUsers, DeviceSessionsServiceProvider};
 
-> [!TIP]
-> A quick `grep -rn "TitusKirch/scaffold" .` catches every reference in one sweep.
+fn main() -> ExitCode {
+    Application::configure()
+        .with_providers(|providers| {
+            providers.add(DeviceSessionsServiceProvider);
+        })
+        .with_auth(|auth, _| {
+            auth.session::<DeviceAwareUsers<model::Users<User>>>();
+        })
+        .run()
+}
+```
+
+The provider brings the config, the migrations, the `device-sessions:prune` command, the middleware that captures each web request for the package, and the default implementation of every contract. The migrations run with your own on the next `migrate`.
 
 > [!IMPORTANT]
-> **Private repo?** Three defaults are public-only. Delete `.github/workflows/codeql.yml` (CodeQL needs GitHub Advanced Security — free only on public repos), swap the MIT `LICENSE` + README footer for a proprietary notice with `package.json` `"license": "UNLICENSED"`, and drop the Discord `contact_links` block from `.github/ISSUE_TEMPLATE/config.yml`. Note too that the workflow bodies live in a **public** repository — a private repo can still call them, but the reverse is not true.
+> Set table names, the user column and key types (`DeviceSessionsConfig::tables`, `columns`, `keys`) **before** you migrate — the migrations read the config when they run and bake it into the schema.
 
-## 🔁 Resetting release-please
+Then track the device on your authenticated routes:
 
-`scaffold`'s manifest carries the template's own version, so a new repo resets it before its first release — release-please then proposes a first release PR after your first conventional commit on `main`:
+```rust
+use laravel::auth::Authenticate;
+use laravel_device_sessions::TrackDevice;
+
+route
+    .middleware((Authenticate, TrackDevice::<User>::new()))
+    .group(|route| { /* … */ });
+```
+
+## ✨ Features
+
+- **🔐 Device-bound remember-me** — `DeviceAwareUsers` binds each remember token to a device row and the device cookie instead of the single `remember_token` column: one live token per device, rotated on every login, and a logout signs out only that device.
+- **📋 "Where am I signed in"** — list active devices (OS, friendly name, masked IP, last-seen), revoke one, revoke all others, or rename — all as plain functions.
+- **🕵️ Privacy-respecting** — IP masking on by default (IPv4 → /24, IPv6 → /48), swappable via the `IpMasker` contract.
+- **🔌 Login-flow agnostic** — works under any login handler; `bind_device` bridges a two-factor step that knows the user before the login completes.
+- **🧩 Overridable everything** — name parsing, OS detection, cookie policy, IP masking and token hashing are contracts with sensible defaults.
+- **🧰 Config-driven schema** — table names, the user column and key types (`Id` / `Uuid` / `Ulid`).
+- **📡 Event-driven** — a `DeviceTouched` event lets you react without the package assuming your schema.
+- **🔁 Shared database with laravel-device-sessions** — same tables, same migration names: a PHP and a Rust application can share one set of devices.
+
+## 📱 Managing devices
+
+The package ships **no routes** — every operation is a plain function you call from your own handlers, so the response shape stays yours:
+
+```rust
+use laravel_device_sessions::{list_devices, rename_device, revoke_device, revoke_other_devices};
+
+let devices = list_devices(&user).await?;                           // active devices, last-seen first
+revoke_device(&user, &device_id).await?;                            // revoke one (+ its tokens)
+revoke_other_devices(&user, current_id.as_deref()).await?;          // keep only the current device
+rename_device(&user, &device_id, "Work Laptop").await?;
+```
+
+`HasDeviceSessions` — implemented for every `Authenticatable` — gives `user.devices()`, `user.current_device_id()` and `user.current_device()`, so you can flag "this device" in the list. The [device list guide](docs/2.guides/1.build-a-device-list-page.md) puts it together.
+
+## 🧩 Overridable contracts
+
+Every host-facing behaviour is a contract bound to a default implementation in the container. Your application's services register after the package's, so registering your own replaces the default:
+
+```rust
+Application::configure().with_services(|app| {
+    app.singleton_as(async |_| Ok(Arc::new(MyStrictIpMasker) as Arc<dyn laravel_device_sessions::IpMasker>));
+})
+```
 
 <details>
-<summary>The six reset steps</summary>
+<summary>All contracts and their defaults</summary>
 
-1. **Manifest** — set `.release-please-manifest.json` to `{ ".": "0.0.0" }` and `package.json` `version` to `0.0.0` (`release-type: node` bumps both).
-2. **Changelog** — delete the inherited `CHANGELOG.md`.
-3. **Config** — update `release-please-config.json` → `packages["."]["package-name"]` to your repo name.
-4. **Workflow permissions** — in **Settings → Actions → General → Workflow permissions**, enable **Read and write permissions** so release-please can open its PR.
-5. **Tags & releases (optional)** — if you copied the repo with history, drop old tags:
-
-   ```bash
-   git tag -l | xargs -r git tag -d
-   ```
-
-   …and clear any stale entries on the GitHub **Releases** tab.
-
-6. **First commit** — push a Conventional Commit on `main` (`feat: …`, `fix: …`). release-please opens the initial release PR; merge it and your first tagged release ships.
+| Contract              | Default                     | Controls                               |
+| :-------------------- | :-------------------------- | :------------------------------------- |
+| `DeviceResolver`      | `ResolveOrCreateUserDevice` | cookie → bootstrap-cache → create flow |
+| `DeviceNameResolver`  | `DefaultDeviceNameResolver` | User-Agent → "Chrome on Windows"       |
+| `OsFamilyDetector`    | `DefaultOsFamilyDetector`   | User-Agent → `DeviceOsFamily`          |
+| `DeviceCookieFactory` | `DeviceCookieBuilder`       | device cookie name / TTL / SameSite    |
+| `IpMasker`            | `DefaultIpMasker`           | IP minimisation (IPv4 /24, IPv6 /48)   |
+| `RememberTokenHasher` | `Sha256RememberTokenHasher` | at-rest token hashing                  |
 
 </details>
 
-## 💡 Why "scaffold" and not "template-\*"
+## 📡 Events, password changes and two-factor
 
-Single word, brandable, language-neutral. Future stack-specific templates can sit next to it as `scaffold-laravel`, `scaffold-nuxt`, etc.
+`touch_device_last_seen` — which `TrackDevice` calls — fires `DeviceTouched` on a real (throttled) touch. Listen instead of patching the package, e.g. to stamp your own user column:
+
+```rust
+use laravel::event::{Event, listener};
+use laravel_device_sessions::DeviceTouched;
+
+#[listener]
+pub async fn stamp_user(event: Event<DeviceTouched>) -> laravel::Result<()> {
+    // e.g. stamp users.last_seen_at for event.user_id; event.device is the device touched
+    Ok(())
+}
+```
+
+- **Password changes** — `Auth::update_password` revokes the user's other devices, keeping the current one. On by default; turn it off with `DEVICE_SESSIONS_EVENTS_REVOKE_OTHER_DEVICES_ON_OTHER_DEVICE_LOGOUT=false`.
+- **Two-factor** — call `bind_device(&user)` in the handler that shows the challenge, so the remember-me login that completes afterwards finds the same device. See [the guide](docs/2.guides/2.bridge-a-two-factor-flow.md).
+
+## 🧹 Pruning revoked devices
+
+Revoked devices are kept (audit/undo window), then pruned. The command ships **unscheduled** — wire it into your scheduler:
+
+```rust
+Application::configure().with_schedule(|schedule, _| {
+    schedule.command("device-sessions:prune").daily_at("03:10");
+});
+```
+
+```bash
+cargo run -- device-sessions:prune            # retention from prune.retention_days (180)
+cargo run -- device-sessions:prune --days=90
+```
+
+## 🔁 Sharing a database with laravel-device-sessions
+
+The migrations carry the same names, tables, columns and indexes as [laravel-device-sessions](https://github.com/kirchDev/laravel-device-sessions)'s for the same settings, and tokens are hashed the same way, so either application can migrate first and a device revoked in one is revoked in the other. The [guide](docs/2.guides/3.share-a-database-with-laravel-device-sessions.md) lists the settings to align.
+
+<details>
+<summary>Where the Rust port differs from the PHP package</summary>
+
+| PHP package                                                  | This crate                                                                                     |
+| :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| `device-aware-eloquent` auth provider driver                 | `DeviceAwareUsers<P>` wraps the user provider you already use.                                 |
+| Swappable Eloquent models (`models.*`)                       | `UserDevice` and `DeviceRememberToken` are plain structs over the configured tables.          |
+| `current_device_id` request attribute                        | `user.current_device_id()` / `DeviceRequest::current()`, kept per request by the provider.     |
+| `OtherDeviceLogout` listener                                 | `Auth::update_password` — laravel-rust's way to sign out other sessions — revokes the others. |
+| Fortify two-factor listener, auto-wired                      | `bind_device(&user)`, called from your own challenge handler.                                  |
+| `DeviceTouched` carries the user model                       | `DeviceTouched` carries the user's key (`user_id`) and the device.                            |
+| `remember_token` column set to `NULL`                        | The column is cleared to an empty string, which both packages read as "no token".             |
+| Config file without environment variables                    | Every setting also reads a `DEVICE_SESSIONS_*` variable.                                       |
+
+</details>
+
+## 🚨 Errors and boot checks
+
+The package's own errors are a `DeviceSessionsError` with an HTTP status attached: a user type whose id is neither an integer nor text, and an unusable setting, both answer **500**. The provider checks the configured table and column names and the cookie name when the application boots, so a setting the migrations, the queries or the browser couldn't use stops the deploy instead of failing the first request.
+
+## ⚙️ Configuration
+
+Every setting reads an environment variable, named after its path:
+
+| Setting                     | Env                                                                    | Default                       |
+| :-------------------------- | :--------------------------------------------------------------------- | :---------------------------- |
+| `tables.users`              | `DEVICE_SESSIONS_TABLE_USERS`                                          | `users`                       |
+| `tables.devices`            | `DEVICE_SESSIONS_TABLE_DEVICES`                                        | `user_devices`                |
+| `tables.remember_tokens`    | `DEVICE_SESSIONS_TABLE_REMEMBER_TOKENS`                                | `user_device_remember_tokens` |
+| `columns.user_foreign_key`  | `DEVICE_SESSIONS_COLUMN_USER_FOREIGN_KEY`                              | `user_id`                     |
+| `keys.primary` / `keys.user` | `DEVICE_SESSIONS_PRIMARY_KEY_TYPE` / `DEVICE_SESSIONS_USER_KEY_TYPE`  | `id` / `id`                   |
+| `cookie.*`                  | `DEVICE_SESSIONS_COOKIE_{NAME,LIFETIME,PATH,SAME_SITE,SECURE,HTTP_ONLY}` | `device`, 525600 min, `/`, `lax`, from the session, `true` |
+| `cache.*`                   | `DEVICE_SESSIONS_CACHE_{STORE,KEY_PREFIX,BOOTSTRAP_TTL,LAST_SEEN_THROTTLE}` | default store, `device_sessions`, 60 s, 60 s |
+| `remember.lifetime`         | `DEVICE_SESSIONS_REMEMBER_LIFETIME`                                    | none — tokens never expire    |
+| `events.*`                  | `DEVICE_SESSIONS_EVENTS_ENABLED`, `DEVICE_SESSIONS_EVENTS_REVOKE_OTHER_DEVICES_ON_OTHER_DEVICE_LOGOUT` | `true`, `true` |
+| `prune.retention_days`      | `DEVICE_SESSIONS_PRUNE_RETENTION_DAYS`                                 | `180`                         |
+
+Change any of them in your config callback:
+
+```rust
+Application::configure().with_config(|config, _| {
+    let sessions = config.section_mut::<laravel_device_sessions::DeviceSessionsConfig>();
+    sessions.remember.lifetime = Some(60 * 24 * 30);
+});
+```
 
 ## 🤝 Contributing
 
-PRs welcome. Conventional Commits required (enforced via commitlint). Husky runs the project's linters/formatters on `git commit`.
+PRs welcome — branch off and target `dev`. Conventional Commits required (enforced via commitlint); husky lints and formats on `git commit`. `cargo test` runs the suite on in-memory SQLite, each test on its own `#[laravel::test]` application — no host app required. Setup and the full set of checks: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 > [!TIP]
-> Run `pnpm check:fix` before pushing — CI will catch what husky missed.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
+> Run `pnpm check:fix` (meta tooling) and `cargo fmt --all` before pushing — CI will catch what husky missed.
 
 ## 🛣️ Versioning
 
-[Semantic Versioning](https://semver.org/) via [release-please](https://github.com/googleapis/release-please) — see [CHANGELOG.md](CHANGELOG.md).
+[Semantic Versioning](https://semver.org/) via [release-please](https://github.com/googleapis/release-please) — see [CHANGELOG.md](CHANGELOG.md). laravel-rust is pre-1.0 as well, so a minor release of this crate may follow a breaking laravel-rust minor.
 
 ## 📄 License
 
