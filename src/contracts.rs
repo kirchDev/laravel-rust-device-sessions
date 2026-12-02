@@ -129,7 +129,7 @@ impl IpMasker for DefaultIpMasker {
     }
 }
 
-/// Builds the cookie from [`CookieConfig`](crate::CookieConfig).
+/// Builds the cookie from [`CookieConfig`].
 #[derive(Clone, Debug, Default)]
 pub struct DeviceCookieBuilder;
 
