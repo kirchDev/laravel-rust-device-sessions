@@ -1,34 +1,27 @@
 {
   "$schema": "https://www.schemastore.org/package.json",
-  "name": "scaffold",
-  "version": "0.6.0",
+  "name": "@kirchdev/laravel-rust-device-sessions",
+  "version": "0.0.0",
   "private": true,
-  "description": "Language-agnostic baseline template for new kirchDev repositories.",
+  "description": "Meta tooling (lint, format, commit hooks) for the laravel-rust-device-sessions crate. The crate itself is published to crates.io, not npm.",
   "keywords": [
-    "commitlint",
-    "conventional-commits",
-    "dependabot",
-    "github-template",
-    "husky",
-    "kirchdev",
-    "nodejs",
-    "oxfmt",
-    "oxlint",
-    "pnpm",
-    "release-please",
-    "scaffold",
-    "template",
-    "typescript"
+    "authentication",
+    "devices",
+    "laravel",
+    "laravel-rust",
+    "remember-me",
+    "rust",
+    "sessions"
   ],
-  "homepage": "https://github.com/TitusKirch/scaffold#readme",
+  "homepage": "https://github.com/kirchDev/laravel-rust-device-sessions#readme",
   "bugs": {
-    "url": "https://github.com/TitusKirch/scaffold/issues"
+    "url": "https://github.com/kirchDev/laravel-rust-device-sessions/issues"
   },
   "license": "MIT",
   "author": "Titus Kirch <titus.kirch@kirch.dev>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TitusKirch/scaffold.git"
+    "url": "git+https://github.com/kirchDev/laravel-rust-device-sessions.git"
   },
   "type": "module",
   "scripts": {
@@ -46,12 +39,12 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
-    "@commitlint/types": "^21.2.3",
-    "@types/node": "^26.6.6",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/types": "^21.3.0",
+    "@types/node": "^26.6.11",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.1",
+    "lint-staged": "^17.6.3",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "taze": "^21.3.0",

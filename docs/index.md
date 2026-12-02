@@ -1,14 +1,15 @@
 ---
-title: Documentation
-description: Why the scaffold meta layer is built the way it is — the reasoning its files and AGENTS.md leave out.
-icon: lucide:book-open-text
+title: 'laravel-rust-device-sessions documentation'
+description: 'How device-bound sessions are put together in laravel-rust, and how an application builds on them.'
+icon: 'lucide:book-open-text'
+navigation: false
 ---
 
-The rules live in [`AGENTS.md`](https://github.com/TitusKirch/scaffold/blob/main/AGENTS.md)
-and in the files themselves; setting a new repo up is the
-[README](https://github.com/TitusKirch/scaffold#readme)'s job. These pages hold
-what neither can state: why each default is set the way it is, and what was
-rejected along the way.
+This crate binds laravel-rust's remember-me logins to the browser they were issued to, and keeps a row per device that an application can list, rename and revoke. These pages cover the parts a reader cannot recover from the source — how the pieces hand off to each other, what revoking does and does not end, and how to build on it.
+
+## Sections
 
 ::page-cards
 ::
+
+Everything else has a home that cannot go stale: installation, the wiring, the contract table and every setting with its environment variable are in the [README](https://github.com/kirchDev/laravel-rust-device-sessions#readme), the API reference is on [docs.rs](https://docs.rs/laravel-rust-device-sessions), and the development setup is in [CONTRIBUTING.md](https://github.com/kirchDev/laravel-rust-device-sessions/blob/main/CONTRIBUTING.md).

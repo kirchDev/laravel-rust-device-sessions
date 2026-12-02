@@ -1,0 +1,48 @@
+[package]
+name = "laravel-rust-device-sessions"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Device-bound login sessions for laravel-rust: per-device remember-me tokens, a \"where am I signed in\" device list, and revoke/rename."
+license = "MIT"
+authors = ["Titus Kirch"]
+repository = "https://github.com/kirchDev/laravel-rust-device-sessions"
+documentation = "https://docs.rs/laravel-rust-device-sessions"
+readme = "README.md"
+keywords = ["laravel", "authentication", "sessions", "remember-me", "devices"]
+categories = ["web-programming", "authentication"]
+include = [
+  "/src",
+  "/database",
+  "/build.rs",
+  "/README.md",
+  "/LICENSE",
+  "/CHANGELOG.md"
+]
+
+[lib]
+# Imported as `laravel_device_sessions`, the way `laravel-rust` is imported as `laravel`.
+name = "laravel_device_sessions"
+
+[dependencies]
+async-trait = "0.1.92"
+# `database` for the migrations; the application's own laravel-rust dependency picks the driver.
+laravel-rust = { version = "0.1.2", default-features = false, features = [
+  "database"
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10.9"
+thiserror = "2.0.21"
+tokio = { version = "1", features = ["rt"] }
+
+[dev-dependencies]
+# Reads the attributes of the device cookie the package builds.
+cookie = "0.18.3"
+laravel-rust = { version = "0.1.2", default-features = false, features = [
+  "database-sqlite"
+] }
+
+[package.metadata.docs.rs]
+# Standing in for the application, which picks the driver.
+features = ["laravel-rust/database-sqlite"]
