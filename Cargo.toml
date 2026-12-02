@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-device-sessions"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Device-bound login sessions for laravel-rust: per-device remember-me tokens, a \"where am I signed in\" device list, and revoke/rename."
