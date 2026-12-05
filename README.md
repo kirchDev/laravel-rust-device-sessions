@@ -2,7 +2,7 @@
 
 # 📱 laravel-rust-device-sessions
 
-**Device-bound login sessions for [laravel-rust](https://docs.rs/laravel-rust) — per-device "remember me" tokens, a "where am I signed in" list, and revoke/rename, on the same schema as [laravel-device-sessions](https://github.com/kirchDev/laravel-device-sessions).**
+**Device-bound login sessions for [Laravel for Rust](https://docs.rs/laravel-rust) — per-device "remember me" tokens, a "where am I signed in" list, and revoke/rename, on the same schema as [laravel-device-sessions](https://github.com/kirchDev/laravel-device-sessions).**
 
 [![Crates.io](https://img.shields.io/crates/v/laravel-rust-device-sessions.svg?style=flat-square&color=4f46e5)](https://crates.io/crates/laravel-rust-device-sessions)
 [![Downloads](https://img.shields.io/crates/d/laravel-rust-device-sessions.svg?style=flat-square&color=4f46e5)](https://crates.io/crates/laravel-rust-device-sessions)
@@ -11,7 +11,7 @@
 [![MSRV](https://img.shields.io/crates/msrv/laravel-rust-device-sessions?style=flat-square&color=dea584)](https://crates.io/crates/laravel-rust-device-sessions)
 [![License: MIT](https://img.shields.io/crates/l/laravel-rust-device-sessions.svg?style=flat-square&color=10b981)](LICENSE)
 
-**Looking for Laravel (PHP) or Laravel Go?** → [laravel-device-sessions](https://github.com/kirchDev/laravel-device-sessions) · [laravel-go-device-sessions](https://github.com/kirchDev/laravel-go-device-sessions)
+**Looking for Laravel or Laravel for Go?** → [laravel-device-sessions](https://github.com/kirchDev/laravel-device-sessions) · [laravel-go-device-sessions](https://github.com/kirchDev/laravel-go-device-sessions)
 
 </div>
 
@@ -160,7 +160,7 @@ The migrations carry the same names, tables, columns and indexes as [laravel-dev
 | `device-aware-eloquent` auth provider driver                 | `DeviceAwareUsers<P>` wraps the user provider you already use.                                 |
 | Swappable Eloquent models (`models.*`)                       | `UserDevice` and `DeviceRememberToken` are plain structs over the configured tables.          |
 | `current_device_id` request attribute                        | `user.current_device_id()` / `DeviceRequest::current()`, kept per request by the provider.     |
-| `OtherDeviceLogout` listener                                 | `Auth::update_password` — laravel-rust's way to sign out other sessions — revokes the others. |
+| `OtherDeviceLogout` listener                                 | `Auth::update_password` — Laravel for Rust's way to sign out other sessions — revokes the others. |
 | Fortify two-factor listener, auto-wired                      | `bind_device(&user)`, called from your own challenge handler.                                  |
 | `DeviceTouched` carries the user model                       | `DeviceTouched` carries the user's key (`user_id`) and the device.                            |
 | `remember_token` column set to `NULL`                        | The column is cleared to an empty string, which both packages read as "no token".             |
@@ -207,7 +207,7 @@ PRs welcome — branch off and target `dev`. Conventional Commits required (enfo
 
 ## 🛣️ Versioning
 
-[Semantic Versioning](https://semver.org/) via [release-please](https://github.com/googleapis/release-please) — see [CHANGELOG.md](CHANGELOG.md). laravel-rust is pre-1.0 as well, so a minor release of this crate may follow a breaking laravel-rust minor.
+[Semantic Versioning](https://semver.org/) via [release-please](https://github.com/googleapis/release-please) — see [CHANGELOG.md](CHANGELOG.md). The `laravel-rust` crate is pre-1.0 as well, so a minor release of this crate may follow a breaking minor release of `laravel-rust`.
 
 ## 📄 License
 

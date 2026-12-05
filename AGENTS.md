@@ -1,6 +1,6 @@
 # laravel-rust-device-sessions
 
-A Rust **library crate**, not an app: device-bound login sessions for [laravel-rust](https://docs.rs/laravel-rust) — per-device remember-me tokens, a device list, revoke/rename, last-seen tracking. Imported as `laravel_device_sessions`. It follows laravel-rust's package guide (https://laravel.com/rust/docs/packages). There is no host app: each test boots its own application from `tests/common/mod.rs` (`for_testing`, `#[laravel::test(app = …)]`) on in-memory SQLite, with a test-only users table from `tests/migrations`.
+A Rust **library crate**, not an app: device-bound login sessions for [Laravel for Rust](https://docs.rs/laravel-rust) — per-device remember-me tokens, a device list, revoke/rename, last-seen tracking. Imported as `laravel_device_sessions`. It follows Laravel for Rust's package guide (https://laravel.com/rust/docs/packages). There is no host app: each test boots its own application from `tests/common/mod.rs` (`for_testing`, `#[laravel::test(app = …)]`) on in-memory SQLite, with a test-only users table from `tests/migrations`.
 
 ## Commands
 
