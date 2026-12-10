@@ -27,7 +27,7 @@ name = "laravel_device_sessions"
 [dependencies]
 async-trait = "0.1.92"
 # `database` for the migrations; the application's own laravel-rust dependency picks the driver.
-laravel-rust = { version = "0.1.2", default-features = false, features = [
+laravel-rust = { version = "0.2.0", default-features = false, features = [
   "database"
 ] }
 serde = { version = "1", features = ["derive"] }
@@ -39,7 +39,7 @@ tokio = { version = "1", features = ["rt"] }
 [dev-dependencies]
 # Reads the attributes of the device cookie the package builds.
 cookie = "0.18.3"
-laravel-rust = { version = "0.1.2", default-features = false, features = [
+laravel-rust = { version = "0.2.0", default-features = false, features = [
   "database-sqlite"
 ] }
 
