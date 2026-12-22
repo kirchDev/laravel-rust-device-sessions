@@ -40,7 +40,7 @@ Agent guidance lives in [AGENTS.md](AGENTS.md). Claude Code 2.1.277+ reads it di
 
 ## Releases
 
-release-please on `main` turns `feat:`/`fix:` commits into a release PR; merging it tags the release, and the release workflow publishes the crate to crates.io.
+bumpthis on `main` turns `feat:`/`fix:` commits into a release PR; merging it tags the release, and the release workflow publishes the crate to crates.io.
 
 ## License
 

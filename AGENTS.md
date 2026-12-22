@@ -1,13 +1,13 @@
 # laravel-rust-device-sessions
 
-A Rust **library crate**, not an app: device-bound login sessions for [laravel-rust](https://docs.rs/laravel-rust) — per-device remember-me tokens, a device list, revoke/rename, last-seen tracking. Imported as `laravel_device_sessions`. It follows laravel-rust's package guide (https://laravel.com/rust/docs/packages). There is no host app: each test boots its own application from `tests/common/mod.rs` (`for_testing`, `#[laravel::test(app = …)]`) on in-memory SQLite, with a test-only users table from `tests/migrations`.
+A Rust **library crate**, not an app: device-bound login sessions for [Laravel for Rust](https://docs.rs/laravel-rust) — per-device remember-me tokens, a device list, revoke/rename, last-seen tracking. Imported as `laravel_device_sessions`. It follows Laravel for Rust's package guide (https://laravel.com/rust/docs/packages). There is no host app: each test boots its own application from `tests/common/mod.rs` (`for_testing`, `#[laravel::test(app = …)]`) on in-memory SQLite, with a test-only users table from `tests/migrations`.
 
 ## Commands
 
 - `cargo test`, `cargo fmt --all` (`--check` in CI), `cargo clippy --all-features --all-targets -- -D warnings`, `cargo deny check`.
 - `pnpm check` / `check:fix` — oxlint + oxfmt over JS, JSON, YAML and Markdown, the TypeScript typecheck, and the permission-policy parity check.
 - The gate is `verify` in `.tituskirch-skills.json`.
-- Conventional Commits, enforced by commitlint. Never `--no-verify` unless asked. release-please cuts releases on `main`, and the release publishes to crates.io.
+- Conventional Commits, enforced by commitlint. Never `--no-verify` unless asked. bumpthis cuts releases on `main`, and the release publishes to crates.io.
 
 ## Architecture
 
