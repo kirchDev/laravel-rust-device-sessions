@@ -207,7 +207,7 @@ PRs welcome — branch off and target `dev`. Conventional Commits required (enfo
 
 ## 🛣️ Versioning
 
-[Semantic Versioning](https://semver.org/) via [release-please](https://github.com/googleapis/release-please) — see [CHANGELOG.md](CHANGELOG.md). The `laravel-rust` crate is pre-1.0 as well, so a minor release of this crate may follow a breaking minor release of `laravel-rust`.
+[Semantic Versioning](https://semver.org/) via [bumpthis](https://github.com/kirchDev/bumpthis) — see [CHANGELOG.md](CHANGELOG.md). The `laravel-rust` crate is pre-1.0 as well, so a minor release of this crate may follow a breaking minor release of `laravel-rust`.
 
 ## 📄 License
 

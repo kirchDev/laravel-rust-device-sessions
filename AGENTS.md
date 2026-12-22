@@ -7,7 +7,7 @@ A Rust **library crate**, not an app: device-bound login sessions for [Laravel f
 - `cargo test`, `cargo fmt --all` (`--check` in CI), `cargo clippy --all-features --all-targets -- -D warnings`, `cargo deny check`.
 - `pnpm check` / `check:fix` — oxlint + oxfmt over JS, JSON, YAML and Markdown, the TypeScript typecheck, and the permission-policy parity check.
 - The gate is `verify` in `.tituskirch-skills.json`.
-- Conventional Commits, enforced by commitlint. Never `--no-verify` unless asked. release-please cuts releases on `main`, and the release publishes to crates.io.
+- Conventional Commits, enforced by commitlint. Never `--no-verify` unless asked. bumpthis cuts releases on `main`, and the release publishes to crates.io.
 
 ## Architecture
 
