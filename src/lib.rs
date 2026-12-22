@@ -1,4 +1,4 @@
-//! Device-bound login sessions for [laravel-rust](https://docs.rs/laravel-rust): per-device
+//! Device-bound login sessions for [Laravel for Rust](https://docs.rs/laravel-rust): per-device
 //! remember-me tokens, a "where am I signed in" device list, and revoke/rename.
 //!
 //! The schema matches
