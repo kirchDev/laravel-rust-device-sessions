@@ -3,6 +3,7 @@ use std::marker::PhantomData;
 
 use laravel::auth::{Auth, Authenticatable};
 use laravel::http::{Middleware, Next, Request, Response};
+use laravel::session::Session;
 
 use crate::actions::touch;
 use crate::contracts::{DeviceCookieFactory, DeviceResolver};
@@ -11,7 +12,9 @@ use crate::request::{DeviceRequest, within};
 
 /// Resolves and freshens the logged-in user's device on every request, touches its last-seen
 /// time (throttled), makes it the request's current device, and queues the device cookie when the
-/// browser lacks the right one. Guests pass through untouched.
+/// browser lacks the right one. Guests pass through untouched, and so do requests without a
+/// session, such as those with an API token: they come from no browser, and would get a new device
+/// each.
 ///
 /// Attach it to your authenticated routes, after `Authenticate`:
 ///
@@ -51,6 +54,9 @@ impl<U> fmt::Debug for TrackDevice<U> {
 
 impl<U: Authenticatable> Middleware for TrackDevice<U> {
     async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
+        if request.extension::<Session>().is_none() {
+            return Ok(next.run(request).await);
+        }
         // Loading the user may restore a remembered login, which needs the device request, so
         // everything runs inside it.
         within(request, async move |mut request| {
@@ -89,7 +95,8 @@ async fn track(user: &Key, request: &DeviceRequest) -> laravel::Result<()> {
 }
 
 /// Resolve `user`'s device for the current request and queue its cookie, for a step that knows
-/// the user before the login completes, such as a two-factor challenge. A remember-me login that
+/// the user before the login completes, such as a two-factor step of your own. The challenge
+/// Laravel issues binds the device by itself. A remember-me login that
 /// completes afterwards finds the same device through the cookie, or through the bootstrap cache
 /// while the cookie hasn't come back yet. `None` outside a request.
 ///
