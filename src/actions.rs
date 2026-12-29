@@ -82,20 +82,14 @@ pub async fn revoke_other_devices<U: Authenticatable>(
     user: &U,
     current_device_id: Option<&str>,
 ) -> laravel::Result<()> {
-    revoke_other_devices_of(&Key::of_user(user)?, current_device_id).await
-}
-
-pub(crate) async fn revoke_other_devices_of(
-    user: &Key,
-    current_device_id: Option<&str>,
-) -> laravel::Result<()> {
     let Some(current) = current_device_id.map(str::trim).filter(|id| !id.is_empty()) else {
         return Ok(());
     };
     let config = settings();
+    let user = Key::of_user(user)?;
 
     let mut others = UserDevice::table(&config)
-        .filter(UserDevice::owned_by(user, &config))
+        .filter(UserDevice::owned_by(&user, &config))
         .filter(UserDevice::active());
     if let Some(current) = Key::parse(current, config.keys.primary) {
         others = others.filter(col("id").ne(current.bind(config.keys.primary)));

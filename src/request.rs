@@ -267,14 +267,18 @@ impl DeviceRequest {
 }
 
 /// Keeps the request's [`DeviceRequest`] for the code that handles it, and attaches the device
-/// cookies queued meanwhile to the response. The service provider appends it to the `web` group,
-/// after the session has started and inside cookie encryption, so the device cookie is encrypted
-/// like every other.
+/// cookies queued meanwhile to the response. The service provider appends it to the `web` and `api`
+/// groups, after the session has started and inside cookie encryption, so the device cookie is
+/// encrypted like every other. A request without a session, such as one with an API token, comes
+/// from no browser and passes through.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct CaptureDeviceRequest;
 
 impl Middleware for CaptureDeviceRequest {
     async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
+        if request.extension::<Session>().is_none() {
+            return Ok(next.run(request).await);
+        }
         within(request, async |request| Ok(next.run(request).await)).await
     }
 }

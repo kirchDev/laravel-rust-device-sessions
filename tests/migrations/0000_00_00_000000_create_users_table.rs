@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 use laravel_device_sessions::{DeviceSessionsConfig, KeyType};
 
 /// The host application's users table, keyed like the package's user key type, with the stock
 /// `remember_token` column the package stops using.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let keys = laravel::config().section::<DeviceSessionsConfig>().keys;
 
     tx.schema()
@@ -23,6 +23,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.string("email");
             table.string("password").nullable();
             table.remember_token();
+            table.text("two_factor").nullable();
             table.timestamps();
         })
         .await

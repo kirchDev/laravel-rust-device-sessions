@@ -1,3 +1,5 @@
+use std::fmt;
+use std::marker::PhantomData;
 use std::sync::Arc;
 
 use laravel::config::{Config, Env};
@@ -12,32 +14,71 @@ use crate::contracts::{
     RememberTokenHasher, Sha256RememberTokenHasher,
 };
 use crate::error::DeviceSessionsError;
+use crate::listeners;
 use crate::request::CaptureDeviceRequest;
 use crate::resolver::ResolveOrCreateUserDevice;
+use crate::users::RemembersDevices;
+
+laravel::db::migrations!(fn migrations = "database/migrations");
 
 /// Registers the config, the migrations, the `device-sessions:prune` command, the middleware that
-/// keeps each web request's [`DeviceRequest`](crate::DeviceRequest), and the default
-/// implementation of every contract.
+/// keeps each browser request's [`DeviceRequest`](crate::DeviceRequest), the default implementation
+/// of every contract, and the listeners that keep the devices of `U`, the session guard's user
+/// type, in step with the framework's authentication events.
 ///
 /// ```ignore
 /// Application::configure().with_providers(|providers| {
-///     providers.add(laravel_device_sessions::DeviceSessionsServiceProvider);
+///     providers.add(DeviceSessionsServiceProvider::<User>::new());
 /// });
 /// ```
-pub struct DeviceSessionsServiceProvider;
+pub struct DeviceSessionsServiceProvider<U>(PhantomData<fn() -> U>);
 
-impl ServiceProvider for DeviceSessionsServiceProvider {
+impl<U> DeviceSessionsServiceProvider<U> {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self(PhantomData)
+    }
+}
+
+impl<U> Default for DeviceSessionsServiceProvider<U> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<U> fmt::Debug for DeviceSessionsServiceProvider<U> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "DeviceSessionsServiceProvider<{}>",
+            std::any::type_name::<U>()
+        )
+    }
+}
+
+impl<U: RemembersDevices> ServiceProvider for DeviceSessionsServiceProvider<U> {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
     }
 
     fn register(&self, app: &mut Registrar) {
-        app.migrations()
-            .add(laravel::db::migrations!("database/migrations"));
+        app.migrations().add(migrations());
         app.commands().add::<PruneRevokedUserDevices>();
-        app.middleware().web(|web| {
-            web.append(CaptureDeviceRequest);
-        });
+        // `stateful_api` lets a single-page app use its session on `api` routes.
+        app.middleware()
+            .web(|web| {
+                web.append(CaptureDeviceRequest);
+            })
+            .api(|api| {
+                api.append(CaptureDeviceRequest);
+            });
+
+        let events = app
+            .config()
+            .section::<DeviceSessionsConfig>()
+            .events
+            .clone();
+        listeners::register::<U>(app.events(), &events);
 
         app.singleton_as(async |_| {
             Ok(Arc::new(DefaultDeviceNameResolver) as Arc<dyn DeviceNameResolver>)
