@@ -79,14 +79,15 @@ impl DeviceNameResolver for DefaultDeviceNameResolver {
         .find(|(needle, _)| agent.contains(needle))
         .map_or("Browser", |(_, browser)| browser);
 
+        // iOS before macOS: an iPhone's user agent also says "like Mac OS X".
         let platform = if agent.contains("windows") {
             "Windows"
-        } else if agent.contains("mac os") || agent.contains("macintosh") {
-            "macOS"
         } else if agent.contains("android") {
             "Android"
         } else if agent.contains("iphone") || agent.contains("ipad") || agent.contains("ios") {
             "iOS"
+        } else if agent.contains("mac os") || agent.contains("macintosh") {
+            "macOS"
         } else if agent.contains("linux") {
             "Linux"
         } else {
