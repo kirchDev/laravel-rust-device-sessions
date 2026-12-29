@@ -314,6 +314,92 @@ async fn a_login_without_remember_creates_no_device(app: Application) -> laravel
 }
 
 #[laravel::test(app = common::create)]
+async fn logging_out_without_remember_creates_no_device(app: Application) -> laravel::Result<()> {
+    user("test@example.com").await?;
+    let login = app
+        .post("/login")
+        .json(json!({ "email": "test@example.com", "password": "password" }))
+        .await;
+
+    app.post("/logout")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .assert_guest()
+        .assert_cookie_missing("device");
+
+    assert_eq!(count("user_devices").await?, 0);
+    assert_eq!(count("user_device_remember_tokens").await?, 0);
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn logging_in_and_out_in_one_request_leaves_no_token(
+    app: Application,
+) -> laravel::Result<()> {
+    user("test@example.com").await?;
+
+    for (remember, devices) in [(false, 0), (true, 1)] {
+        app.post("/login-and-out")
+            .json(json!({ "email": "test@example.com", "password": "password", "remember": remember }))
+            .await
+            .assert_ok()
+            .assert_guest();
+        assert_eq!(count("user_devices").await?, devices);
+    }
+
+    assert!(
+        tokens()
+            .await
+            .iter()
+            .all(|token| token.revoked_at.is_some())
+    );
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn logging_in_while_logged_in_is_remembered(app: Application) -> laravel::Result<()> {
+    let user = user("test@example.com").await?;
+    let first = app
+        .post("/login")
+        .json(json!({ "email": "test@example.com", "password": "password" }))
+        .await;
+
+    let second = app
+        .post("/login")
+        .with_cookies_from(&first)
+        .json(json!({ "email": "test@example.com", "password": "password", "remember": true }))
+        .await;
+
+    app.get("/whoami")
+        .cookie("remember_web", remember_cookie(&second))
+        .cookie("device", device_cookie(&second))
+        .await
+        .assert_see(&user.id.to_string());
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn a_logout_ends_the_token_without_the_listener(app: Application) -> laravel::Result<()> {
+    user("test@example.com").await?;
+    let login = remembered_login(&app, CHROME_ON_WINDOWS).await;
+
+    let _events = laravel::event::fake();
+    app.post("/logout")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok();
+
+    assert!(tokens().await[0].revoked_at.is_some());
+    app.get("/whoami")
+        .cookie("remember_web", remember_cookie(&login))
+        .cookie("device", device_cookie(&login))
+        .await
+        .assert_see("guest");
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
 async fn a_two_factor_challenge_and_the_login_share_one_device(
     app: Application,
 ) -> laravel::Result<()> {

@@ -224,6 +224,8 @@ PRs welcome — branch off and target `dev`. Conventional Commits required (enfo
 
 [Semantic Versioning](https://semver.org/) via [bumpthis](https://github.com/kirchDev/bumpthis) — see [CHANGELOG.md](CHANGELOG.md). The `laravel-rust` crate is pre-1.0 as well, so a minor release of this crate may follow a breaking minor release of `laravel-rust`.
 
+Coming from 0.1? The [upgrade guide](docs/2.guides/4.upgrade-to-0-2.md) lists the code changes and the migration for ULID keys.
+
 ## 📄 License
 
 [MIT](LICENSE) © [Titus Kirch](https://github.com/TitusKirch/) / [IT-Dienstleistungen Titus Kirch](https://kirch.dev)
