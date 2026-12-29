@@ -51,7 +51,7 @@ pub trait RemembersDevices: Authenticatable {
 ///   device's previous token, and queues the device cookie when the browser lacks the right one.
 /// - A remember cookie logs the user back in only together with the device cookie of the row its
 ///   token belongs to, while that row and token are active and unexpired.
-/// - Logging out rotates the token of the current device only, so the user's other remembered
+/// - Logging out revokes the token of the current device only, so the user's other remembered
 ///   browsers stay signed in.
 ///
 /// Register [`DeviceSessionsServiceProvider`](crate::DeviceSessionsServiceProvider) for the same
