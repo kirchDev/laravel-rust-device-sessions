@@ -290,6 +290,52 @@ async fn logging_out_other_devices_revokes_them(app: Application) -> laravel::Re
     returning(&app, "/whoami", &cookie(&only, "remember_web"), &current)
         .await
         .assert_see(&user.id.to_string());
+    // A copy of the cookie from before no longer logs in.
+    returning(&app, "/whoami", &cookie(&first, "remember_web"), &current)
+        .await
+        .assert_see("guest");
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn a_revoked_device_isnt_remembered_again(app: Application) -> laravel::Result<()> {
+    let user = user("test@example.com").await?;
+    let login = login(&app, CHROME_ON_WINDOWS).await;
+    laravel_device_sessions::revoke_device(&user, &cookie(&login, "device")).await?;
+
+    app.post("/logout/others")
+        .with_cookies_from(&login)
+        .json(json!({ "password": "password" }))
+        .await
+        .assert_ok()
+        .assert_cookie_missing("remember_web");
+
+    assert!(active_tokens().await?.is_empty());
+    assert_eq!(count("user_devices").await?, 1);
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn logging_out_leaves_the_device_without_a_token(app: Application) -> laravel::Result<()> {
+    user("test@example.com").await?;
+    let login = login(&app, CHROME_ON_WINDOWS).await;
+
+    app.post("/logout")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .assert_guest();
+
+    assert!(active_tokens().await?.is_empty());
+    returning(
+        &app,
+        "/whoami",
+        &cookie(&login, "remember_web"),
+        &cookie(&login, "device"),
+    )
+    .await
+    .assert_see("guest");
+    assert!(!device(&cookie(&login, "device")).await.is_revoked());
     Ok(())
 }
 

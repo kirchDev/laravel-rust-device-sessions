@@ -4,7 +4,7 @@
 
 use laravel::auth::Authenticatable;
 use laravel::auth::events::{
-    CurrentDeviceLoggedOut, LoggedIn, OtherDevicesLoggedOut, TwoFactorChallenged,
+    CurrentDeviceLoggedOut, LoggedIn, LoggedOut, OtherDevicesLoggedOut, TwoFactorChallenged,
     TwoFactorDisabled, TwoFactorEnabled,
 };
 use laravel::event::{Dispatcher, Event};
@@ -21,7 +21,10 @@ pub(crate) fn register<U: Authenticatable>(events: &mut Dispatcher, config: &Eve
     events
         .listen(bind_reused_token::<U>)
         .listen(bind_challenged_device::<U>)
-        .listen(revoke_current_token::<U>);
+        .listen(|event: Event<LoggedOut<U>>| async move { revoke_current_token(&event.user).await })
+        .listen(|event: Event<CurrentDeviceLoggedOut<U>>| async move {
+            revoke_current_token(&event.user).await
+        });
 
     if config.revokes_other_devices() {
         events
@@ -70,11 +73,11 @@ async fn bind_challenged_device<U: Authenticatable>(
     Ok(())
 }
 
-/// `Auth::logout_current_device` keeps the user's token, because a token the user's browsers share
-/// must survive it. A device's token is its own, so it ends with the login.
-async fn revoke_current_token<U: Authenticatable>(
-    event: Event<CurrentDeviceLoggedOut<U>>,
-) -> laravel::Result<()> {
+/// End the remembered login of the device that logs out. `Auth::logout` has already replaced its
+/// token with one no browser holds, which would otherwise stay active. `Auth::logout_current_device`
+/// keeps the user's token, because a token the user's browsers share must survive it, but a
+/// device's token is its own.
+async fn revoke_current_token<U: Authenticatable>(user: &U) -> laravel::Result<()> {
     let config = settings();
     let Some(id) = DeviceRequest::current()
         .and_then(|request| request.current_device_id())
@@ -82,7 +85,7 @@ async fn revoke_current_token<U: Authenticatable>(
     else {
         return Ok(());
     };
-    let user = Key::of_user(&event.user)?;
+    let user = Key::of_user(user)?;
     if let Some(device) = UserDevice::find_active_web(&id, &user, &config).await? {
         DeviceRememberToken::revoke_for(&[device.id], now(), &config).await?;
     }

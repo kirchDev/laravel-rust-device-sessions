@@ -63,7 +63,15 @@ fn every_browser_and_platform_is_named() {
         "Browser on Linux"
     );
     assert_eq!(
-        names.resolve(Some("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604")),
+        names.resolve(Some(
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604"
+        )),
+        "Safari on iOS"
+    );
+    assert_eq!(
+        names.resolve(Some(
+            "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) Safari/604"
+        )),
         "Safari on iOS"
     );
     // Edge also names Chrome and Safari.
@@ -79,7 +87,7 @@ fn every_browser_and_platform_is_named() {
 fn the_os_family_comes_from_the_user_agent() {
     let detect = |agent| DefaultOsFamilyDetector.detect(Some(agent));
     assert_eq!(
-        detect("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)"),
+        detect("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"),
         DeviceOsFamily::Ios
     );
     assert_eq!(
