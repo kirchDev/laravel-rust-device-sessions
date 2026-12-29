@@ -1,5 +1,11 @@
 # Changelog
 
+# 0.2.1 (2026-12-29)
+
+## Bug Fixes
+
+- name iPhones after iOS and end the token at logout (#35, [7df138c](https://github.com/kirchdev/laravel-rust-device-sessions/commit/7df138cb70ce0b168f75a566a6a32e9676d9845f))
+
 # 0.2.0 (2026-12-29)
 
 ## ⚠ BREAKING CHANGES
