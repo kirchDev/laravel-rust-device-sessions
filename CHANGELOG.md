@@ -1,5 +1,11 @@
 # Changelog
 
+# 0.2.0 (2026-12-29)
+
+## ⚠ BREAKING CHANGES
+
+- move to laravel-rust 0.7 and its two-factor authentication (#33, [1345f86](https://github.com/kirchdev/laravel-rust-device-sessions/commit/1345f867e162b5b5b8bccba2e98ad1006d3a6892))
+
 # 0.1.1 (2026-12-29)
 
 ## Bug Fixes
