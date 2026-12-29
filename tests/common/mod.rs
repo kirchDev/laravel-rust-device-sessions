@@ -2,8 +2,11 @@
 //! routes that drive the session guard the way a browser would.
 #![allow(dead_code)]
 
-use laravel::auth::{Auth, Authenticatable, Authenticate, RememberToken};
+use laravel::auth::{
+    Auth, Authenticatable, Authenticate, RememberToken, TwoFactor, TwoFactorCredentials,
+};
 use laravel::config::database::ConnectionConfig;
+use laravel::crypt::Encrypted;
 use laravel::db::{self, DatabaseManager, values};
 use laravel::foundation::ApplicationBuilder;
 use laravel::hash::{Password, PasswordHash};
@@ -14,7 +17,7 @@ use laravel::testing::prelude::*;
 use laravel::validation::Valid;
 use laravel_device_sessions::{
     DeviceAwareUsers, DeviceRequest, DeviceSessionsConfig, DeviceSessionsServiceProvider,
-    HasDeviceSessions, KeyType, TrackDevice, UserDevice, bind_device,
+    HasDeviceSessions, KeyType, RemembersDevices, TrackDevice, UserDevice, bind_device,
 };
 
 /// A host user keyed by an integer.
@@ -28,6 +31,8 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[serde(skip)]
+    pub two_factor: Option<Encrypted<TwoFactorCredentials>>,
 }
 
 /// A host user keyed by a UUID.
@@ -56,6 +61,20 @@ pub struct UlidUser {
     pub remember_token: Option<RememberToken>,
 }
 
+macro_rules! remembers_devices {
+    ($($user:ty),+) => {$(
+        impl RemembersDevices for $user {
+            fn set_remember_token(&mut self, token: Option<RememberToken>) {
+                self.remember_token = token;
+            }
+        }
+    )+};
+}
+
+remembers_devices!(User, UuidUser, UlidUser);
+
+laravel::db::migrations!(fn migrations = "tests/migrations");
+
 pub const CHROME_ON_WINDOWS: &str = "Mozilla/5.0 (Windows NT 10.0; Win64) Chrome/120.0";
 
 /// One in-memory SQLite database for the whole test: a second connection would open a second,
@@ -71,28 +90,51 @@ fn memory() -> ConnectionConfig {
 
 /// The test application without migrating its database, for tests about booting.
 pub fn unmigrated() -> ApplicationBuilder {
+    unmigrated_for::<User>()
+}
+
+fn unmigrated_for<U: RemembersDevices>() -> ApplicationBuilder {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
-            providers.add(DeviceSessionsServiceProvider);
+            providers.add(DeviceSessionsServiceProvider::<U>::new());
         })
         .with_config(|config, _| {
             config.database.default = "primary".into();
             config.database.add_connection("primary", memory());
         })
-        .with_migrations(laravel::db::migrations!("tests/migrations"))
+        .with_migrations(migrations())
 }
 
 /// The application with integer user keys, signing `User`s in through the device-aware provider.
 pub fn configure() -> ApplicationBuilder {
     unmigrated()
         .with_auth(|auth, _| {
-            auth.session::<DeviceAwareUsers<model::Users<User>>>();
+            auth.session::<DeviceAwareUsers<model::Users<User>>>()
+                // The challenge page is found per crate, and each test file is one.
+                .discover(env!("CARGO_CRATE_NAME"));
+        })
+        .with_middleware(|middleware, _| {
+            middleware.stateful_api();
         })
         .with_routing(|routing, _| {
+            routing.api(|route| {
+                route.get("/whoami", whoami);
+                route
+                    .get("/tracked", tracked)
+                    .middleware(TrackDevice::<User>::new());
+            });
             routing.web(|route| {
                 route.post("/login", login);
+                route.post("/login/{id}", login_directly);
+                route.get("/two-factor-challenge", show_challenge);
+                route.post("/two-factor-challenge", complete_challenge);
+                route.post("/two-factor", enable_two_factor);
+                route.post("/two-factor/confirm", confirm_two_factor);
+                route.post("/two-factor/disable", disable_two_factor);
                 route.post("/logout", logout);
+                route.post("/logout/current", logout_current);
+                route.post("/logout/others", logout_others);
                 route.post("/password", change_password);
                 route.get("/whoami", whoami);
                 route.post("/challenge/{id}", challenge);
@@ -120,7 +162,7 @@ pub fn create() -> Application {
 
 /// The application with UUID device and user keys.
 pub fn with_uuid_keys() -> Application {
-    changing(unmigrated(), |config| {
+    changing(unmigrated_for::<UuidUser>(), |config| {
         config.keys.primary = KeyType::Uuid;
         config.keys.user = KeyType::Uuid;
     })
@@ -130,6 +172,8 @@ pub fn with_uuid_keys() -> Application {
     .with_routing(|routing, _| {
         routing.web(|route| {
             route.post("/login", login_uuid);
+            // Laravel discovers the marked page in a test file called `app` on its own.
+            route.get("/two-factor-challenge", show_challenge);
             route.get("/whoami", whoami_uuid);
         });
     })
@@ -139,7 +183,7 @@ pub fn with_uuid_keys() -> Application {
 
 /// The application with ULID device and user keys.
 pub fn with_ulid_keys() -> Application {
-    changing(unmigrated(), |config| {
+    changing(unmigrated_for::<UlidUser>(), |config| {
         config.keys.primary = KeyType::Ulid;
         config.keys.user = KeyType::Ulid;
     })
@@ -180,6 +224,73 @@ pub async fn login_uuid(auth: Auth<UuidUser>, form: Valid<Credentials>) -> larav
 pub async fn logout(auth: Auth<User>) -> laravel::Result<&'static str> {
     auth.logout().await?;
     Ok("bye")
+}
+
+pub async fn logout_current(auth: Auth<User>) -> laravel::Result<&'static str> {
+    auth.logout_current_device().await?;
+    Ok("bye")
+}
+
+pub async fn logout_others(
+    auth: Auth<User>,
+    form: Valid<NewPassword>,
+) -> laravel::Result<&'static str> {
+    auth.logout_other_devices(&form.password).await?;
+    Ok("only here")
+}
+
+/// Log in a user the application loaded itself, as after a sign-up or a social login.
+pub async fn login_directly(auth: Auth<User>, request: Request) -> laravel::Result<&'static str> {
+    let user = User::find(route_id(&request)).await?.expect("the user");
+    auth.login(&user).remember(true).await?;
+    Ok("hello")
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Code {
+    #[validate(required)]
+    code: Password,
+}
+
+#[laravel::auth::page(two_factor_challenge)]
+pub async fn show_challenge() -> &'static str {
+    "code, please"
+}
+
+pub async fn complete_challenge(
+    two_factor: TwoFactor<User>,
+    form: Valid<Code>,
+) -> laravel::Result<String> {
+    Ok(two_factor.challenge(&form.code).await?.id.to_string())
+}
+
+pub async fn enable_two_factor(two_factor: TwoFactor<User>) -> laravel::Result<&'static str> {
+    two_factor.enable().await?;
+    Ok("scan")
+}
+
+pub async fn confirm_two_factor(
+    two_factor: TwoFactor<User>,
+    form: Valid<Code>,
+) -> laravel::Result<&'static str> {
+    two_factor.confirm(&form.code).await?;
+    Ok("on")
+}
+
+pub async fn disable_two_factor(two_factor: TwoFactor<User>) -> laravel::Result<&'static str> {
+    two_factor.disable().await?;
+    Ok("off")
+}
+
+fn route_id(request: &Request) -> i64 {
+    request
+        .uri()
+        .path()
+        .rsplit('/')
+        .next()
+        .and_then(|id| id.parse().ok())
+        .expect("a user id")
 }
 
 #[laravel::input]
@@ -228,14 +339,7 @@ pub async fn tracked(auth: Auth<User>) -> laravel::Result<String> {
 
 /// A two-factor challenge: the user is known, not yet logged in.
 pub async fn challenge(request: Request) -> laravel::Result<String> {
-    let id: i64 = request
-        .uri()
-        .path()
-        .rsplit('/')
-        .next()
-        .and_then(|id| id.parse().ok())
-        .expect("a user id");
-    let user = User::find(id).await?.expect("the user");
+    let user = User::find(route_id(&request)).await?.expect("the user");
     let device = bind_device(&user).await?.expect("inside a request");
     Ok(device.id.to_string())
 }
@@ -319,7 +423,7 @@ pub async fn statement(sql: impl Into<String>) -> laravel::Result<()> {
     laravel::resolve::<DatabaseManager>()
         .await?
         .default_connection()?
-        .query(laravel::db::sqlx::AssertSqlSafe(sql.into()))
+        .query(laravel::db::AssertSqlSafe(sql.into()))
         .statement()
         .await?;
     Ok(())

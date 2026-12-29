@@ -31,7 +31,20 @@ cargo add laravel-rust-device-sessions
 
 The package brings no database driver of its own: it uses whichever one your application enables on `laravel-rust` (`database-sqlite`, `database-postgres` or `database-mysql`).
 
-Register the provider, and wrap your session guard's user provider in `DeviceAwareUsers`:
+Let the package set the remember token on your user type:
+
+```rust
+use laravel::auth::RememberToken;
+use laravel_device_sessions::RemembersDevices;
+
+impl RemembersDevices for User {
+    fn set_remember_token(&mut self, token: Option<RememberToken>) {
+        self.remember_token = token;
+    }
+}
+```
+
+Then register the provider for that type, and wrap your session guard's user provider in `DeviceAwareUsers`:
 
 ```rust
 use laravel::prelude::*;
@@ -40,7 +53,7 @@ use laravel_device_sessions::{DeviceAwareUsers, DeviceSessionsServiceProvider};
 fn main() -> ExitCode {
     Application::configure()
         .with_providers(|providers| {
-            providers.add(DeviceSessionsServiceProvider);
+            providers.add(DeviceSessionsServiceProvider::<User>::new());
         })
         .with_auth(|auth, _| {
             auth.session::<DeviceAwareUsers<model::Users<User>>>();
@@ -49,7 +62,7 @@ fn main() -> ExitCode {
 }
 ```
 
-The provider brings the config, the migrations, the `device-sessions:prune` command, the middleware that captures each web request for the package, and the default implementation of every contract. The migrations run with your own on the next `migrate`.
+The provider brings the config, the migrations, the `device-sessions:prune` command, the middleware that captures each browser request for the package, the listeners for the authentication events, and the default implementation of every contract. The migrations run with your own on the next `migrate`.
 
 > [!IMPORTANT]
 > Set table names, the user column and key types (`DeviceSessionsConfig::tables`, `columns`, `keys`) **before** you migrate — the migrations read the config when they run and bake it into the schema.
@@ -70,7 +83,7 @@ route
 - **🔐 Device-bound remember-me** — `DeviceAwareUsers` binds each remember token to a device row and the device cookie instead of the single `remember_token` column: one live token per device, rotated on every login, and a logout signs out only that device.
 - **📋 "Where am I signed in"** — list active devices (OS, friendly name, masked IP, last-seen), revoke one, revoke all others, or rename — all as plain functions.
 - **🕵️ Privacy-respecting** — IP masking on by default (IPv4 → /24, IPv6 → /48), swappable via the `IpMasker` contract.
-- **🔌 Login-flow agnostic** — works under any login handler; `bind_device` bridges a two-factor step that knows the user before the login completes.
+- **🔌 Login-flow agnostic** — works under any login handler and with Laravel's own [two-factor authentication](https://laravel.com/rust/docs/two-factor-authentication); `bind_device` bridges a second step of your own.
 - **🧩 Overridable everything** — name parsing, OS detection, cookie policy, IP masking and token hashing are contracts with sensible defaults.
 - **🧰 Config-driven schema** — table names, the user column and key types (`Id` / `Uuid` / `Ulid`).
 - **📡 Event-driven** — a `DeviceTouched` event lets you react without the package assuming your schema.
@@ -130,8 +143,10 @@ pub async fn stamp_user(event: Event<DeviceTouched>) -> laravel::Result<()> {
 }
 ```
 
-- **Password changes** — `Auth::update_password` revokes the user's other devices, keeping the current one. On by default; turn it off with `DEVICE_SESSIONS_EVENTS_REVOKE_OTHER_DEVICES_ON_OTHER_DEVICE_LOGOUT=false`.
-- **Two-factor** — call `bind_device(&user)` in the handler that shows the challenge, so the remember-me login that completes afterwards finds the same device. See [the guide](docs/2.guides/2.bridge-a-two-factor-flow.md).
+- **Signing out other devices** — `Auth::logout_other_devices`, `Auth::update_password` and turning two-factor authentication on or off end the user's other sessions, so they revoke the other devices too, keeping the current one. On by default; turn it off with `DEVICE_SESSIONS_EVENTS_REVOKE_OTHER_DEVICES_ON_OTHER_DEVICE_LOGOUT=false`.
+- **Signing out this device** — `Auth::logout` and `Auth::logout_current_device` both end the current device's remember token and no other.
+- **Two-factor** — Laravel's own challenge binds the device by itself. With a second step of your own, call `bind_device(&user)` in the handler that shows it, so the remember-me login that completes afterwards finds the same device. See [the guide](docs/2.guides/2.bridge-a-two-factor-flow.md).
+- **API routes** — a single-page app on `stateful_api` stays remembered. Requests with a personal access token come from no browser, so `TrackDevice` lets them pass without a device.
 
 ## 🧹 Pruning revoked devices
 
@@ -160,10 +175,10 @@ The migrations carry the same names, tables, columns and indexes as [laravel-dev
 | `device-aware-eloquent` auth provider driver                 | `DeviceAwareUsers<P>` wraps the user provider you already use.                                 |
 | Swappable Eloquent models (`models.*`)                       | `UserDevice` and `DeviceRememberToken` are plain structs over the configured tables.          |
 | `current_device_id` request attribute                        | `user.current_device_id()` / `DeviceRequest::current()`, kept per request by the provider.     |
-| `OtherDeviceLogout` listener                                 | `Auth::update_password` — Laravel for Rust's way to sign out other sessions — revokes the others. |
-| Fortify two-factor listener, auto-wired                      | `bind_device(&user)`, called from your own challenge handler.                                  |
+| `OtherDeviceLogout` listener                                 | The same for `OtherDevicesLoggedOut`, and for turning two-factor authentication on or off.     |
+| Fortify two-factor listener, auto-wired                      | The same for Laravel for Rust's built-in two-factor challenge.                                 |
 | `DeviceTouched` carries the user model                       | `DeviceTouched` carries the user's key (`user_id`) and the device.                            |
-| `remember_token` column set to `NULL`                        | The column is cleared to an empty string, which both packages read as "no token".             |
+| `remember_token` column set to `NULL`                        | Cleared to an empty string, which both packages read as "no token" — unless it holds the marker Laravel for Rust writes when two-factor authentication is turned off. |
 | Config file without environment variables                    | Every setting also reads a `DEVICE_SESSIONS_*` variable.                                       |
 
 </details>

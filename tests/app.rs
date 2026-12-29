@@ -404,3 +404,17 @@ async fn the_cookie_is_secure_when_the_session_cookie_is(app: Application) -> la
     assert_eq!(set_cookie(&tracked, "device").secure(), Some(true));
     Ok(())
 }
+
+#[test]
+fn keys_parse_to_the_form_the_columns_hold() {
+    let ulid = laravel::str::ulid().to_string();
+    let uuid = laravel::str::uuid().to_string();
+
+    assert_eq!(ulid, ulid.to_lowercase());
+    for (text, kind) in [(ulid, KeyType::Ulid), (uuid, KeyType::Uuid)] {
+        assert_eq!(
+            Key::parse(&format!(" {} ", text.to_uppercase()), kind),
+            Some(Key::from(text))
+        );
+    }
+}

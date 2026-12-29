@@ -1,6 +1,6 @@
 use std::fmt;
 
-use laravel::db::{AnyRow, Decode, Nullable, Value};
+use laravel::db::{Decode, Nullable, Row, Value};
 use laravel::str::{Ulid, Uuid};
 use serde::Serialize;
 
@@ -27,19 +27,15 @@ impl Key {
 
     /// Parse a key that came from outside, such as a cookie or a route parameter. `None` when the
     /// text can't be a key of `kind`: comparing a column with a value of another type is an
-    /// error on PostgreSQL, so such a key must never reach a query.
+    /// error on PostgreSQL, so such a key must never reach a query. A UUID or ULID comes back in
+    /// its canonical lowercase form, the one the columns hold.
     #[must_use]
     pub fn parse(text: &str, kind: KeyType) -> Option<Self> {
         let text = text.trim();
         match kind {
             KeyType::Id => text.parse().ok().map(Self::Int),
-            KeyType::Uuid => Uuid::parse_str(text)
-                .ok()
-                .map(|_| Self::Text(text.to_owned())),
-            KeyType::Ulid => text
-                .parse::<Ulid>()
-                .ok()
-                .map(|_| Self::Text(text.to_owned())),
+            KeyType::Uuid => Uuid::parse_str(text).ok().map(Into::into),
+            KeyType::Ulid => text.parse::<Ulid>().ok().map(Into::into),
         }
     }
 
@@ -121,7 +117,7 @@ impl From<Ulid> for Key {
 }
 
 impl Decode for Key {
-    fn decode(row: &AnyRow, index: usize) -> laravel::Result<Self> {
+    fn decode(row: &Row, index: usize) -> laravel::Result<Self> {
         if let Ok(id) = i64::decode(row, index) {
             return Ok(Self::Int(id));
         }

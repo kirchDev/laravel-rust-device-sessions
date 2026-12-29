@@ -1,7 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use laravel::db::{self, AnyRow, Builder, Condition, FromRow, Value, Values, col};
+use laravel::db::{self, Builder, Condition, FromRow, Row, Value, Values, col};
 use laravel::time::Timestamp;
 use serde::Serialize;
 
@@ -151,14 +151,14 @@ pub struct DeviceRememberToken {
     pub updated_at: Option<Timestamp>,
 }
 
-fn parse_column<T: FromStr<Err = String>>(row: &AnyRow, column: &str) -> laravel::Result<T> {
+fn parse_column<T: FromStr<Err = String>>(row: &Row, column: &str) -> laravel::Result<T> {
     let text: String = row.try_get(column)?;
     text.parse()
         .map_err(|error: String| laravel::Error::msg(format!("column `{column}`: {error}")))
 }
 
 impl FromRow for UserDevice {
-    fn from_row(row: &AnyRow) -> laravel::Result<Self> {
+    fn from_row(row: &Row) -> laravel::Result<Self> {
         Ok(Self {
             id: row.try_get("id")?,
             user_id: row.try_get("user_id")?,
@@ -179,7 +179,7 @@ impl FromRow for UserDevice {
 }
 
 impl FromRow for DeviceRememberToken {
-    fn from_row(row: &AnyRow) -> laravel::Result<Self> {
+    fn from_row(row: &Row) -> laravel::Result<Self> {
         Ok(Self {
             id: row.try_get("id")?,
             user_device_id: row.try_get("user_device_id")?,
