@@ -1,5 +1,11 @@
 # Changelog
 
+# 0.2.2 (2026-12-29)
+
+## Bug Fixes
+
+- create no device when a login without remember-me logs out (#38, [b19713f](https://github.com/kirchdev/laravel-rust-device-sessions/commit/b19713fdf9d57668a1fd5ae89dfe20e3051c1a42))
+
 # 0.2.1 (2026-12-29)
 
 ## Bug Fixes
