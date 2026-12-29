@@ -131,7 +131,13 @@ where
         let Some(request) = DeviceRequest::current() else {
             return Ok(());
         };
-        bind_token(&Key::of_user(user)?, token, &request).await
+        let user = Key::of_user(user)?;
+        if request.session_kept_its_id() {
+            // A logout: the token is a random one no browser gets. Binding it would create a
+            // device for a browser that has none.
+            return revoke_current_token(&user, &request).await;
+        }
+        bind_token(&user, token, &request).await
     }
 
     async fn update_two_factor(
@@ -258,6 +264,24 @@ pub(crate) async fn bind_token(
         .await?
         .hash(token);
     DeviceRememberToken::create(&device.id, hash, token_expiry(&config), &config).await?;
+    Ok(())
+}
+
+/// Revoke the tokens of the device `request` comes from, if it has one.
+pub(crate) async fn revoke_current_token(
+    user: &Key,
+    request: &DeviceRequest,
+) -> laravel::Result<()> {
+    let config = settings();
+    let Some(id) = request
+        .current_device_id()
+        .and_then(|id| Key::parse(&id, config.keys.primary))
+    else {
+        return Ok(());
+    };
+    if let Some(device) = UserDevice::find_active_web(&id, user, &config).await? {
+        DeviceRememberToken::revoke_for(&[device.id], now(), &config).await?;
+    }
     Ok(())
 }
 

@@ -133,6 +133,7 @@ pub fn configure() -> ApplicationBuilder {
                 route.post("/two-factor/confirm", confirm_two_factor);
                 route.post("/two-factor/disable", disable_two_factor);
                 route.post("/logout", logout);
+                route.post("/login-and-out", login_and_out);
                 route.post("/logout/current", logout_current);
                 route.post("/logout/others", logout_others);
                 route.post("/password", change_password);
@@ -224,6 +225,18 @@ pub async fn login_uuid(auth: Auth<UuidUser>, form: Valid<Credentials>) -> larav
 pub async fn logout(auth: Auth<User>) -> laravel::Result<&'static str> {
     auth.logout().await?;
     Ok("bye")
+}
+
+/// Log in and out again within one request.
+pub async fn login_and_out(
+    auth: Auth<User>,
+    form: Valid<Credentials>,
+) -> laravel::Result<&'static str> {
+    auth.attempt(&form.email, &form.password)
+        .remember(form.remember)
+        .await?;
+    auth.logout().await?;
+    Ok("gone")
 }
 
 pub async fn logout_current(auth: Auth<User>) -> laravel::Result<&'static str> {

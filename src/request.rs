@@ -39,6 +39,7 @@ struct Inner {
     session_id: Option<String>,
     queued: Mutex<Vec<Cookie>>,
     current_device_id: Mutex<Option<String>>,
+    seen_session_id: Mutex<Option<String>>,
 }
 
 /// The parts of the remember cookie the provider checks a token against.
@@ -150,6 +151,7 @@ impl DeviceRequest {
                 .map(str::to_owned),
             ip: Some(request.ip().to_string()),
             secure: request.is_secure(),
+            seen_session_id: Mutex::new(request.extension::<Session>().map(Session::id)),
             session: request.extension::<Session>().cloned(),
             ..Inner::default()
         }))
@@ -249,6 +251,24 @@ impl DeviceRequest {
             .current_device_id
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some(id);
+    }
+
+    /// Whether the session kept its ID since the package last looked, which tells a logout from a
+    /// login: the guard gives the session a new ID before it stores a login's remember token, but
+    /// only after it stores a logout's. A session renewed for another reason counts as a login.
+    /// `false` without a session to look at.
+    pub(crate) fn session_kept_its_id(&self) -> bool {
+        let Some(id) = self.0.session.as_ref().map(Session::id) else {
+            return false;
+        };
+        let mut seen = self
+            .0
+            .seen_session_id
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let kept = seen.as_ref() == Some(&id);
+        *seen = Some(id);
+        kept
     }
 
     /// The remembered login the browser presents, if any.
